@@ -21,7 +21,7 @@ def get_produk(produk_id: int, detail: bool = False, kategori: str | None = None
     #     "kategori": kategori,
     # }
     
-@app.get("/mahasiswa{nim}")
+@app.get("/mahasiswa/{nim}")
 def get_mahasiswa(nim: int, nama: str | None = None, jurusan: str | None = None, semester: int = 1, aktif: bool = True):
     hasil = {
         "nim": nim,
