@@ -92,3 +92,30 @@ def update_barang(
         "data_baru": barang,
     }
 
+class MataKuliah(BaseModel):
+    kode: str
+    nama: str
+    sks: int
+    dosen: str | None = None
+    
+@app.post("/mata-kuliah")
+def tambah_matakuliah(mata_kuliah: MataKuliah):
+    return {
+        "message": "Mata Kuliah berhasil ditambahkan",
+        "data": mata_kuliah
+    }
+    
+@app.put("/matakuliah/{mk_id}")
+def update_matakuliah(
+    # 1. Path Parameter: nama harus sama dengan {mk_id} di URL, validasi 1 - 500
+    mk_id: Annotated[int, Path(ge=1, le=500)],
+    # 2. Query Parameter: wajib diisi (tidak dikasih '= ...'), panjang 4 - 10 huruf
+    semester: Annotated[str, Query(min_length=4, max_length=10)],
+    # 3. Request Body: wajib diisi, otomatis dibaca sebagai JSON dari class MataKuliah
+    mk: MataKuliah,
+):
+    return {
+        "mk_id": mk_id,
+        "semester": semester,
+        "data_terbaru": mk,
+    }
