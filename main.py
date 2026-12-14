@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from typing import Annotated
+from fastapi import FastAPI, Path, Query
+from pydantic import BaseModel
 
 app = FastAPI(title="API Latihan Pertama")
 
@@ -35,3 +37,58 @@ def get_mahasiswa(nim: int, nama: str | None = None, jurusan: str | None = None,
     else:
         hasil["status"] = "Tidak Aktif Kuliah"
     return hasil
+# 1. Definisikan skema data JSON menggunakan BaseModel
+class Barang(BaseModel):
+    nama: str = "masukan nama barang"
+    harga: float
+    stok: int = 0                # Opsional karena punya nilai default
+    deskripsi: str | None = None # Opsional, default None
+    
+    
+# 2. Gunakan class Barang sebagai type hint di parameter endpoint POST 
+@app.post("/barang")
+def tambah_barang(barang: Barang):
+    # Atributnya bisa langsung diakses pakai titik (dot notation)
+    total_aset = barang.harga * barang.stok
+    return {
+        "pesan": "Barang berhasil disimpan",
+        "data": barang,
+        "total_nilai_stok": total_aset
+    }
+    
+@app.get("/cari-produk")
+def cari_produk(
+    # Opsional (default None), tapi JIKA diisi, minimal 3 huruf dan maksimal 30 huruf
+    keyword: Annotated[
+        str | None,
+        Query(
+            min_length=3,
+            max_length=30,
+            title="Kata Kunci Pencarian",
+            description="Masukkan minimal 3 karakter untuk mencari produk",
+        ),
+    ] = None,
+    # Wajib diisi (tidak ada '= ...'), dan harus diawali kode 'PRD-' diikuti angka
+    kode_gudang: Annotated[
+        str,
+        Query(pattern=r"^PRD-\d+$"),
+    ] = "PRD-01",
+):
+    return {"keyword": keyword, "kode_gudang": kode_gudang}
+    
+
+@app.put("/barang/{barang_id}")
+def update_barang(
+    # Path parameter wajib >= 1 dan <= 1000
+    barang_id: Annotated[int, Path(title="ID Barang", ge=1, le=1000)],
+    # Query parameter opsional dengan panjang maksimal 50 karakter
+    catatan_revisi: Annotated[str | None, Query(max_length=50)] = None,
+    # Request Body JSON
+    barang: Barang | None = None,
+):
+    return {
+        "barang_id": barang_id,
+        "catatan_revisi": catatan_revisi,
+        "data_baru": barang,
+    }
+
