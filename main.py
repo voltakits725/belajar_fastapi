@@ -1,6 +1,6 @@
-from typing import Annotated
-from fastapi import FastAPI, Path, Query
-from pydantic import BaseModel
+from typing import Annotated, Literal
+from fastapi import Body, FastAPI, Path, Query
+from pydantic import BaseModel, Field
 
 app = FastAPI(title="API Latihan Pertama")
 
@@ -119,3 +119,60 @@ def update_matakuliah(
         "semester": semester,
         "data_terbaru": mk,
     }
+    
+    
+# 1. Kelompokkan semua aturan query parameter dalam satu model
+class FilterKatalog(BaseModel):
+    # Opsional: melarang klien mengirim query parameter liar di luar daftar ini
+    model_config = {"extra": "forbid"}
+
+    limit: int = Field(default=10, gt=0, le=100)
+    offset: int = Field(default=0, ge=0)
+    urutkan: Literal["terbaru", "termurah", "termahal"] = "terbaru"
+    keyword: str | None = Field(default=None, min_length=3)
+
+
+# 2. Pasang model tersebut dengan Query()
+# Contoh URL: GET /katalog?limit=5&offset=0&urutkan=termurah&keyword=laptop
+@app.get("/katalog")
+def get_katalog(filter_query: Annotated[FilterKatalog, Query()]):
+    return {"filter_aktif": filter_query}
+
+class Mahasiswa(BaseModel):
+    nim: str
+    nama:str
+
+class DosenWali(BaseModel):
+    nidn: str
+    nama_dosen: str
+@app.post("/perwalian")
+def ajukan_perwalian(
+    mahasiswa: Mahasiswa,
+    dosen: DosenWali,
+    # Nilai tunggal yang dipaksa masuk ke JSON body (bukan query parameter)
+    catatan: Annotated[str, Body(min_length=5)],
+):
+    return {
+        "pesan": "Perwalian berhasil diajukan",
+        "mahasiswa": mahasiswa,
+        "dosen": dosen,
+        "catatan": catatan,
+    }
+    
+class Produk(BaseModel):
+    nama: str = Field(
+        min_length=3,
+        max_length=50,
+        description="Nama produk minimal 3 karakter",
+    )
+    harga: float = Field(
+        gt=0,
+        description="Harga harus lebih besar dari 0",
+    )
+    stok: int = Field(default=0, ge=0)
+    deskripsi: str | None = Field(default=None, max_length=200)
+
+
+@app.post("/produk")
+def buat_produk(produk: Produk):
+    return {"pesan": "Produk valid", "data": produk}
