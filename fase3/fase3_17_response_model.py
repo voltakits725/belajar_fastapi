@@ -48,6 +48,13 @@ async def register_user(user: UserIn) -> BaseUser:
     # karena return type-nya `-> BaseUser`, FastAPI otomatis membuang `password`!
     return user
 
+# cara 2: menggunakan response_model
+@app.post("/register2/", response_model=BaseUser)
+async def register_user2(user: UserIn):
+    # Meskipun kita me-return objek `user` (yang ada password-nya),
+    # karena response_model-nya `BaseUser`, FastAPI otomatis membuang `password`!
+    return user
+
 
 # ---------------------------------------------------------
 # 3. response_model + response_model_exclude_unset=True
